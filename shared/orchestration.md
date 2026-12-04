@@ -2,13 +2,17 @@
 
 How an approved plan becomes work, in any lane that builds. The mechanics here are shared; who wears the hat is per lane.
 
+## Agent names
+
+Scruffy ships as the `scruffy` plugin, so its agents are dispatched by their plugin name: `subagent_type: scruffy:developer`, `scruffy:step-reviewer`, `scruffy:evidence-capturer`, `scruffy:proof-auditor`, `scruffy:design-qa`, `scruffy:design-judge`, `scruffy:pr-reviewer`. Wherever a lane names an agent by its bare name, this is the name to dispatch.
+
 ## Who is the Team Lead
 
 **The main thread, at implementation time.** A subagent cannot start subagents, so a dispatched Team Lead could never fan out. Instead the main thread *composes* the role and acts as it:
 
-- **Feature lane:** compose `../scruffy-feature/roles/team-lead-<platform>/{persona,skills,tools}.md`, `../scruffy-feature/rules/engineering-discipline.md`, `../scruffy-feature/memory/global/team-lead-<platform>.md`, and the project memory, exactly as `../scruffy-feature/mechanisms/pipeline/RUNNER.md` composes any role — then be that role for the rest of this file.
-- **Bug lane:** no role file; the main thread is the Team Lead with the dossier and `../scruffy-bug/references/models.md`.
-- **Design lane:** no role file; the main thread is the Team Lead with the dossier, `slices.md` and `../scruffy-design/references/build.md`, which lists what that lane does differently from this file (one track per screen after a serial foundation, tracks branched from the foundation commit, captures by the Team Lead only).
+- **Feature lane:** compose `~/.scruffy/plugin/skills/feature/roles/team-lead-<platform>/{persona,skills,tools}.md`, `~/.scruffy/plugin/skills/feature/rules/engineering-discipline.md`, `~/.scruffy/memory/roles/team-lead-<platform>.md`, and the project memory, exactly as `~/.scruffy/plugin/skills/feature/mechanisms/pipeline/RUNNER.md` composes any role — then be that role for the rest of this file.
+- **Bug lane:** no role file; the main thread is the Team Lead with the dossier and `~/.scruffy/plugin/skills/bug/references/models.md`.
+- **Design lane:** no role file; the main thread is the Team Lead with the dossier, `slices.md` and `~/.scruffy/plugin/skills/design/references/build.md`, which lists what that lane does differently from this file (one track per screen after a serial foundation, tracks branched from the foundation commit, captures by the Team Lead only).
 
 The model is whatever Amel runs the skill under; Opus on escalation, never on schedule.
 
@@ -76,7 +80,7 @@ Each track's Developer receives, and nothing else from the run's context:
 - the seam notes (`seam.md`) where they exist, and the project's conventions
 - the test command and cost class
 
-**While developers are out, write `evidence/tracks.pending`** (one line per track in flight) — at the first dispatch and at every fix-attempt re-dispatch — and remove it when the last returned track is integrated or blocked. Bug lane: the goal's Stop hook (`../scruffy-bug/scripts/goal-check.sh`) lets a turn end while it exists, so waiting on background developers does not read as "GOAL NOT MET".
+**While developers are out, write `evidence/tracks.pending`** (one line per track in flight) — at the first dispatch and at every fix-attempt re-dispatch — and remove it when the last returned track is integrated or blocked. Bug lane: the goal's Stop hook (`~/.scruffy/plugin/skills/bug/scripts/goal-check.sh`) lets a turn end while it exists, so waiting on background developers does not read as "GOAL NOT MET".
 
 It returns commits on its track branch (one per step) and a per-step report: which criterion tests pass, `[DEBUG-*]` probes added and removed. A Developer that returns prose without commits has returned nothing.
 

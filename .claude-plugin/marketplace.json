@@ -1,0 +1,8 @@
+{
+  "name": "scruffy",
+  "description": "Scruffy, as a Claude Code plugin",
+  "owner": { "name": "Amel-DZRV", "url": "https://github.com/Amel-DZRV" },
+  "plugins": [
+    { "name": "scruffy", "source": "./", "description": "Ticket-to-PR lanes with proof, design-check and design-rebuild." }
+  ]
+}
