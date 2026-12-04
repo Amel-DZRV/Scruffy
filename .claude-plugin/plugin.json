@@ -1,0 +1,8 @@
+{
+  "name": "scruffy",
+  "version": "1.0.0",
+  "description": "Amel's ticket-to-PR workflow: bug, feature, review and design lanes with proof, plus design-check and design-rebuild for checking an app against Claude Design mocks.",
+  "author": { "name": "Amel-DZRV", "url": "https://github.com/Amel-DZRV" },
+  "repository": "https://github.com/Amel-DZRV/Scruffy",
+  "keywords": ["workflow", "bugs", "features", "design", "verification"]
+}

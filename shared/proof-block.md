@@ -46,7 +46,7 @@ Three tiers, so "can I just merge this" is mechanical rather than a feeling:
 
 ### Feature lane tier criteria
 
-The feature lane reads the three tiers with these criteria in place of the table above (its claims are numbered 1–12 in `../scruffy-feature/mechanisms/pipeline/references/verification.md`):
+The feature lane reads the three tiers with these criteria in place of the table above (its claims are numbered 1–12 in `~/.scruffy/plugin/skills/feature/mechanisms/pipeline/references/verification.md`):
 
 | Verdict | Means | Criteria — all of them |
 |---|---|---|
@@ -60,7 +60,7 @@ The UI-pair gate and radius-trumps-greenness apply unchanged; the feature lane h
 
 ### Design lane tier criteria
 
-The design lane awards two of the three tiers and never `MERGE-READY`: whether a screen looks right is Amel's decision on the review page, so its proof is at best "holds, the judgement is his". Its PR body, not this block, carries the per-state table (`../scruffy-design/references/hand-off.md` §The PR).
+The design lane awards two of the three tiers and never `MERGE-READY`: whether a screen looks right is Amel's decision on the review page, so its proof is at best "holds, the judgement is his". Its PR body, not this block, carries the per-state table (`~/.scruffy/plugin/skills/design/references/hand-off.md` §The PR).
 
 | Verdict | Criteria — all of them |
 |---|---|

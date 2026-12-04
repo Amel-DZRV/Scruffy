@@ -1,9 +1,9 @@
-"""Tests for scruffy-review/scripts/resolve-seats.py. Run: python3 -m unittest scripts/test_resolve_seats.py -v"""
+"""Tests for skills/review/scripts/resolve-seats.py. Run: python3 -m unittest scripts/test_resolve_seats.py -v"""
 import json, os, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-SCRIPT = os.path.join(ROOT, "scruffy-review", "scripts", "resolve-seats.py")
-SEATS = os.path.join(ROOT, "scruffy-review", "seats.json")
+SCRIPT = os.path.join(ROOT, "skills", "review", "scripts", "resolve-seats.py")
+SEATS = os.path.join(ROOT, "skills", "review", "seats.json")
 
 
 def provider(pid, models, omitted=0, can_run=True, constraints=()):

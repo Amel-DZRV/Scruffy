@@ -1,19 +1,23 @@
 # Scruffy
 
-Scruffy takes bugs and features, in repos you don't own, to a draft PR with proof. One entry point, `/scruffy`: hand it a ticket, an issue, a PR, a Slack thread or plain text. It classifies each item, interviews you once for what only a human can supply, then runs the bug lane or the feature lane. Bugs get a cause, a red test that fails on exactly what was reported, a fix and a proof block. Features get a spec, a plan you approve, and a built, verified branch. The third lane, `/scruffy review <pr>`, reviews someone else's PR: two blind reviewers on different models, a red-green test check when it applies, a judge that checks every finding against the code, then drafts in your voice, posted only on your go. The fourth, `/scruffy design <handoff>`, implements a finished Claude Design handoff into an app of your own: every state is built, captured on a device, compared with the rendered design, and handed to you on a review page to approve or decline.
+Scruffy takes bugs and features, in repos you don't own, to a draft PR with proof. One entry point, `/scruffy:take`: hand it a ticket, an issue, a PR, a Slack thread or plain text. It classifies each item, interviews you once for what only a human can supply, then runs the bug lane or the feature lane. Bugs get a cause, a red test that fails on exactly what was reported, a fix and a proof block. Features get a spec, a plan you approve, and a built, verified branch. The third lane, `/scruffy:take review <pr>`, reviews someone else's PR: two blind reviewers on different models, a red-green test check when it applies, a judge that checks every finding against the code, then drafts in your voice, posted only on your go. The fourth, `/scruffy:take design <handoff>`, implements a finished Claude Design handoff into an app of your own: every state is built, captured on a device, compared with the rendered design, and handed to you on a review page to approve or decline.
+
+Scruffy is a Claude Code plugin named `scruffy`, so every skill is typed `/scruffy:<skill>`.
 
 | Skill | Owns |
 |---|---|
-| `scruffy` | The dispatcher, and the only skill you type. Intake, bug-or-feature classification, the interview, the hand-off to a lane, and `watch` mode for PRs already open |
-| `scruffy-bug` | The bug lane: preflight, dossier, clustering, the budget, then per bug: gather, already dead?, reproduce, investigate, red test, propose, fix, verify, clean up, draft PR. Then the final report, the ledger and learning |
-| `scruffy-feature` | The feature lane (formerly Taimi): a team of roles that specs, plans, builds and reviews a feature, with a council mechanism for decisions |
-| `scruffy-review` | The review lane: Opus 5.5 and GPT-6.1 Sol review blind (Fable 5.1 when there is no GPT), the red-green test check on codeless and shared-code PRs, a Sonnet 5.5 judge, follow-up questions, drafts, posting on go, and learning from your edits |
-| `scruffy-design` | The design lane: preflight and a per-project profile, intake of the handoff against the product document, a serial foundation, a pilot screen, parallel screen developers, a visual QA loop, a draft PR, and a review page whose report drives the fix rounds |
-| `verification` | Proof. Red tests, the four claims, the proof block. Called by the bug and feature lanes, run standalone on a branch or a diff, or as the red-green test check on someone else's PR |
+| `/scruffy:take` | The dispatcher. Intake, bug-or-feature classification, the interview, the hand-off to a lane, and `watch` mode for PRs already open |
+| `/scruffy:bug` | The bug lane: preflight, dossier, clustering, the budget, then per bug: gather, already dead?, reproduce, investigate, red test, propose, fix, verify, clean up, draft PR. Then the final report, the ledger and learning |
+| `/scruffy:feature` | The feature lane (formerly Taimi): a team of roles that specs, plans, builds and reviews a feature, with a council mechanism for decisions |
+| `/scruffy:review` | The review lane: Opus 5.5 and GPT-6.1 Sol review blind (Fable 5.1 when there is no GPT), the red-green test check on codeless and shared-code PRs, a Sonnet 5.5 judge, follow-up questions, drafts, posting on go, and learning from your edits |
+| `/scruffy:design` | The design lane: builds a finished Claude Design handoff into an app — preflight and a per-project profile, intake against the product document, a serial foundation, a pilot screen, parallel screen developers, a visual QA loop, a draft PR, and a review page whose report drives the fix rounds |
+| `/scruffy:design-check` | Read-only. Captures each mock frame's state on a simulator, measures every component against the export's own HTML, has a blind judge decide what numbers cannot, sorts each screen into matches / needs fixes / rebuild / not checked, and writes a handoff any builder can act on |
+| `/scruffy:design-rebuild` | Takes a design-check handoff, fixes or rebuilds each screen with developer agents, re-checks with design-check's measurements after every round until every row passes, is waived or is blocked, then opens a draft PR |
+| `/scruffy:verification` | Proof. Red tests, the four claims, the proof block. Called by the bug and feature lanes, run standalone on a branch or a diff, or as the red-green test check on someone else's PR |
 
-`scruffy-bug`, `scruffy-feature`, `scruffy-review` and `scruffy-design` are entered only through the dispatcher. `shared/` and `memory/` are not skills.
+`bug`, `feature`, `review` and `design` are normally entered through `/scruffy:take`, which writes the dossier they read. `shared/` and `memory-seed/` are not skills.
 
-Agents the skills dispatch, never called directly:
+Agents the skills dispatch, as `scruffy:<agent>`, never called directly:
 
 | Agent | Does |
 |---|---|
@@ -22,50 +26,45 @@ Agents the skills dispatch, never called directly:
 | `pr-reviewer` | The review lane's reviewer and judge on the no-T3 transport: read-only, in a detached worktree at someone else's PR head |
 | `evidence-capturer` | Takes the before/after pair from a simulator or emulator by a recorded path, gated on the accessibility tree and the installed binary's hash |
 | `developer` | Implements one track of a plan in its own worktree, from a packet the Team Lead writes |
-| `design-qa` | The design lane's judge: compares the rendered design with the device capture for each state of one screen, against a fixed rubric, and returns a gap report. Read-only, and never sees the developer's reasoning |
+| `design-qa` | The design lane's judge: compares the rendered design with the device capture for each state of one screen, against a fixed rubric, and returns a gap report |
+| `design-judge` | design-check's judge: per component PASS, FAIL or DATA from the measurements and the crops, naming what numbers cannot see. Never sees a diff or a fixer's reasoning |
 
 ## Install
 
 ```bash
-scripts/install.sh
+scripts/install.sh       # one-time: removes the old ~/.claude/skills links and agent copies, seeds ~/.scruffy/memory
+claude plugin marketplace add ~/Projects/Scruffy
+claude plugin install scruffy@scruffy
 scripts/selfcheck.sh
 ```
 
-Symlink only. The skills reach `shared/` and `memory/` relative to their own directory, and recorded recipes and paths are written back through the links into the repo, where you can commit them. A copy install breaks both. The installer links the four skills flat under `~/.claude/skills/` (Claude Code discovers one level deep; nesting stops `verification` being invocable on its own), links `shared` and `memory` beside them, copies the agents to `~/.claude/agents/`, and removes the skills and the agent left over from the earlier layouts (see `scripts/install.sh` for the names).
+This repo is the plugin and its own marketplace. Added by local path, the plugin loads **in place**: edits here apply at the next session or `/reload-plugins`. Another machine adds `Amel-DZRV/Scruffy` from GitHub and gets a cached copy. For a one-off session on a checkout: `claude --plugin-dir ~/Projects/Scruffy`.
 
-`brew install cameroncooke/axe/axe` for iOS captures; without it the pair is `ungated` and the verdict caps at REVIEW NEEDED on UI diffs.
+Two fixed paths, kept true by the plugin's SessionStart hook (`hooks/session-start.sh`):
 
-`scruffy` registers a Stop hook (`scruffy-bug/scripts/goal-check.sh`) from its frontmatter, so it is live for the whole `/scruffy` run; it drives the bug lane's autonomous phase, does nothing unless a dossier holds `evidence/goal.active`, and needs hooks enabled and the folder trusted. With hooks off the bug lane prints a `/goal` line to paste instead.
+- `~/.scruffy/plugin` → the running plugin's root. Every cross-skill reference and script path goes through it, because Claude Code substitutes `${CLAUDE_PLUGIN_ROOT}` only in SKILL.md and agent bodies, not in the reference files skills read later or in Bash.
+- `~/.scruffy/memory/` → what Scruffy has learned, its own git repo, outside the plugin so an update never touches it. Created from `memory-seed/` on first run; never overwritten.
 
-On Windows, Git Bash's `ln -s` copies instead of linking unless Developer Mode is on; a directory junction needs no admin. From `cmd.exe`:
+`brew install cameroncooke/axe/axe` for iOS captures; without it the pair is `ungated` and the verdict caps at REVIEW NEEDED on UI diffs. design-check needs Node 20+ and the system Chrome; its preflight installs its own scripts' dependencies.
 
-```bat
-mklink /J "%USERPROFILE%\.claude\skills\scruffy" "C:\dev\Scruffy\scruffy"
-mklink /J "%USERPROFILE%\.claude\skills\scruffy-bug" "C:\dev\Scruffy\scruffy-bug"
-mklink /J "%USERPROFILE%\.claude\skills\scruffy-feature" "C:\dev\Scruffy\scruffy-feature"
-mklink /J "%USERPROFILE%\.claude\skills\scruffy-review" "C:\dev\Scruffy\scruffy-review"
-mklink /J "%USERPROFILE%\.claude\skills\scruffy-design" "C:\dev\Scruffy\scruffy-design"
-mklink /J "%USERPROFILE%\.claude\skills\verification" "C:\dev\Scruffy\verification"
-mklink /J "%USERPROFILE%\.claude\skills\shared" "C:\dev\Scruffy\shared"
-mklink /J "%USERPROFILE%\.claude\skills\memory" "C:\dev\Scruffy\memory"
-```
-
-Without the agents everything still runs, but verification grades in-context and caps the verdict at REVIEW NEEDED.
+`take` registers a Stop hook (`skills/bug/scripts/goal-check.sh`) from its frontmatter, live for the whole `/scruffy:take` run; it drives the bug lane's autonomous phase and does nothing unless a dossier holds `evidence/goal.active`. `design-rebuild` registers its own (`skills/design-rebuild/scripts/audit-check.mjs`), which does nothing unless a dossier holds `evidence/audit.active`. Both need hooks enabled and the folder trusted.
 
 ## Use
 
 ```
-/scruffy MOSAIC-3559
-/scruffy <feature idea> --project <path>
-/scruffy MOSAIC-3559 MOSAIC-3561 MOSAIC-3570
-/scruffy watch <pr>
-/scruffy review <pr>
-/scruffy design <handoff> --spec <product doc> --project <path>
-/scruffy design fix <design-review-….zip>
-verification <pr>
+/scruffy:take MOSAIC-3559
+/scruffy:take <feature idea> --project <path>
+/scruffy:take MOSAIC-3559 MOSAIC-3561 MOSAIC-3570
+/scruffy:take watch <pr>
+/scruffy:take review <pr>
+/scruffy:take design <handoff> --spec <product doc> --project <path>
+/scruffy:take design fix <design-review-….zip>
+/scruffy:design-check ~/Projects/Relentless_V2 "docs/Design/training-flow/Relentless - Training tab flow.html" --platform ios
+/scruffy:design-rebuild ~/Projects/tickets/check-relentless_v2-training/handoff
+/scruffy:verification <pr>
 ```
 
-The dispatcher classifies each item as a bug or a feature. Several bugs at once are taken in together, so two tickets with one root cause become one PR. `watch` monitors a PR you already opened: bots, human reviewers, the loop, the exits. `review` reviews a PR someone else opened. `design` implements a finished design handoff and ends at a review page; `design fix` takes the report that page downloads and fixes what you declined. `verification` also runs on its own against the current worktree.
+The dispatcher classifies each item as a bug or a feature. Several bugs at once are taken in together, so two tickets with one root cause become one PR. `watch` monitors a PR you already opened. `review` reviews a PR someone else opened. `design` implements a finished design handoff and ends at a review page; `design fix` takes the report that page downloads. `design-check` looks and writes down, never edits; `design-rebuild` fixes what the handoff lists and proves it with the same measurements.
 
 ## The idea
 
@@ -87,63 +86,44 @@ Never claim a thing is verified without output you can point at.
 
 ```
 Scruffy/
-├── README.md
-├── scruffy/                      the dispatcher — the only skill Amel types
-│   ├── SKILL.md                  intake → classify → interview → lane; `watch` mode
-│   └── references/
-│       ├── intake.md             sources, whole-field reads, bug-vs-feature test
-│       ├── interview.md          bug checklist, confidence rule, feature hand-off
-│       └── watch.md              PR monitoring: bots, humans, loop, exits
-├── scruffy-bug/                  the bug lane
-│   ├── SKILL.md                  steps 1–10
-│   ├── references/               dossier, models, preflight, repo-routing, ticktick, worktrees, apps, platforms/
-│   └── scripts/                  goal-check.sh, watch-tick.sh, pair-diff.py, tree-diff.py, ui-touch.sh, publish-evidence.sh
-├── scruffy-feature/              the feature lane (formerly Taimi)
-│   ├── SKILL.md                  the driver
-│   ├── README.md, DESIGN.md, ROLES.md
-│   ├── roles/<role>/             persona / skills / tools
-│   ├── memory/global/<role>.md   judgment memory per role
-│   ├── mechanisms/council/RUNNER.md
-│   ├── mechanisms/pipeline/      RUNNER.md, references/{verification,worktrees,spec-and-plan,pr-format}.md
-│   ├── rules/engineering-discipline.md
-│   └── scripts/init-project.sh
-├── scruffy-review/               the review lane
-│   ├── SKILL.md                  resolve → blind review → red-green → judge → follow-ups → drafts → post on go
-│   ├── seats.json                reviewer-a, reviewer-b, judge, with fallbacks
-│   ├── references/               reviewer.md, judge.md, contract.md
-│   └── scripts/resolve-seats.py  seats + live capabilities → the models that run
-├── scruffy-design/               the design lane
-│   ├── SKILL.md                  preflight → intake → foundation → pilot → screens → integration → hand-off
-│   ├── references/               preflight (and the project profile), intake, build, capture, visual-qa, hand-off
-│   ├── assets/review.html        the review page template
-│   └── scripts/                  build-review.py, read-report.py
-├── shared/                       read by the lanes; not a skill
-│   ├── orchestration.md          Team Lead mechanics: tracks, worktrees, developer packet, integration, fail memo
-│   ├── pr.md                     evidence publishing, image verification, ticket comment
-│   ├── proof-block.md            the block shape and the three tiers, one copy
-│   └── learning.md               the learning layer's contract
-├── memory/                       what the workflow has learned, versioned here
-│   ├── rules.md                  judgment corrections
-│   ├── voice/                    pairs.md (draft vs posted), rules.md (approved voice rules)
-│   ├── README.md, README-paths.md, TEMPLATE-recipe.md, TEMPLATE-path.md
-│   └── <repo>/
-│       ├── recipes/<name>.md     build Consumer for sim, install DevApp, screenshot, pin status bar …
-│       └── paths/<screen>.md     recorded navigation
-├── verification/                 the proof engine, separately invocable
-├── agents/                       proof-auditor, step-reviewer, evidence-capturer, developer, pr-reviewer, design-qa
-├── scripts/                      install.sh, selfcheck.sh, check-paths.py, test_resolve_seats.py
+├── .claude-plugin/               plugin.json (name: scruffy), marketplace.json
+├── hooks/                        hooks.json, session-start.sh (links ~/.scruffy/plugin, seeds ~/.scruffy/memory)
+├── skills/
+│   ├── take/                     the dispatcher: intake → classify → interview → lane; `watch` mode
+│   ├── bug/                      the bug lane: SKILL.md, references/, scripts/ (goal-check.sh, watch-tick.sh, pair-diff.py, …)
+│   ├── feature/                  the feature lane: roles/, mechanisms/, rules/, scripts/init-project.sh
+│   ├── review/                   the review lane: seats.json, references/, scripts/resolve-seats.py
+│   ├── design/                   the design lane: references/, assets/review.html, scripts/
+│   ├── design-check/             SKILL.md, references/ (handoff, frame recipe template, platforms/), scripts/ (mock-extract.mjs, compare.mjs)
+│   ├── design-rebuild/           SKILL.md, scripts/ (audit-check.mjs and its self-test)
+│   └── verification/             the proof engine
+├── agents/                       proof-auditor, step-reviewer, evidence-capturer, developer, pr-reviewer, design-qa, design-judge
+├── shared/                       orchestration.md, pr.md, proof-block.md, learning.md — read by the lanes
+├── memory-seed/                  the empty shape of ~/.scruffy/memory: templates, READMEs, role headers
+├── scripts/                      install.sh (migration), selfcheck.sh, check-paths.py, test_resolve_seats.py
 └── docs/superpowers/             specs and plans, history
 ```
 
-`docs/superpowers/plans/` and `scruffy-feature/DESIGN.md` predate the merge and use the old skill names. They are history and left as written. The original five-skill state is the `pre-split` tag.
+`~/.scruffy/memory/`, outside the repo:
+
+```
+rules.md                          judgment corrections, approved
+voice/                            pairs.md, rules.md
+roles/<role>.md                   the feature lane's judgment memory per role
+<repo>/recipes/, paths/           procedures and recorded navigation
+<repo>/frames/<export>.md         design-check's state recipes per mock frame
+<repo>/accepted/<export>.md       design-check waivers, Amel's only
+```
+
+`docs/superpowers/plans/` and `skills/feature/DESIGN.md` predate the plugin and use the old skill names and paths. They are history and left as written.
 
 ## Learning
 
-- **Recipes** (`memory/<repo>/recipes/`): how to build, install and capture in a repo, written after a run that worked it out, reused by the next.
-- **Paths** (`memory/<repo>/paths/`): recorded navigation to a screen, replayed by `evidence-capturer`.
-- **Rules** (`memory/rules.md`): judgment corrections from you. The skill wins where they conflict. Contract in `shared/learning.md`.
-- **Voice** (`memory/voice/`): every posted review comment next to its draft, and the voice rules you approved from your edits. Read by `pr-review-comments`.
+- **Recipes** (`~/.scruffy/memory/<repo>/recipes/`): how to build, install and capture in a repo, written after a run that worked it out, reused by the next.
+- **Paths** (`~/.scruffy/memory/<repo>/paths/`): recorded navigation to a screen, replayed by `evidence-capturer`.
+- **Rules** (`~/.scruffy/memory/rules.md`): judgment corrections from you. The skill wins where they conflict. Contract in `shared/learning.md`.
+- **Voice** (`~/.scruffy/memory/voice/`): every posted review comment next to its draft, and the voice rules you approved from your edits. Read by `pr-review-comments`.
 
 ## Status
 
-Written, not yet run end to end as merged; the first ticket writes the first recipe. The design lane is written and not yet run: its review page and both scripts were exercised once by hand, its capture commands are proposals that the first run's preflight proves or rejects.
+The bug lane has run on real tickets. The design lane is written and not yet run. design-check and design-rebuild are ported from the earlier design audit (now in `Relentless_V2/tools/`), which ran on Relentless's Training and Nutrition tabs (Android, part iOS); as Scruffy skills they have not yet run end to end.

@@ -1,21 +1,49 @@
 #!/usr/bin/env bash
-# Symlink-install Scruffy's six skills and agents. Symlink only: shared/ and memory/
-# are reached relative to each skill dir, and recipes/paths are written back through the links.
+# One-time move from the old symlink install to the scruffy plugin. Safe to re-run.
+#  1. Removes the old skill links under ~/.claude/skills and the copied Scruffy agents under ~/.claude/agents:
+#     a same-named agent there outranks the plugin's own.
+#  2. Seeds ~/.scruffy/memory (its own git repo) and copies in what the old repo-held memory/ learned,
+#     never overwriting a file already there.
+#  3. Links ~/.scruffy/plugin to this checkout (the plugin's SessionStart hook keeps it current afterwards).
+#  4. Prints the commands that install the plugin.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-mkdir -p ~/.claude/skills ~/.claude/agents
-for old in bug-eater feature-dev screen-audit taimi; do rm -rf ~/.claude/skills/$old; done
-rm -f ~/.claude/agents/design-judge.md
-for s in scruffy scruffy-bug scruffy-feature scruffy-review scruffy-design verification; do
-  rm -rf ~/.claude/skills/$s; ln -sfn "$root/$s" ~/.claude/skills/$s
+
+for old in scruffy scruffy-bug scruffy-feature scruffy-review scruffy-design verification bug-eater feature-dev screen-audit taimi shared memory; do
+  p=~/.claude/skills/$old
+  if [ -L "$p" ]; then rm "$p"; echo "removed link ~/.claude/skills/$old"
+  elif [ -e "$p" ]; then echo "left ~/.claude/skills/$old in place: not a link, check it by hand"; fi
 done
-cp "$root"/agents/*.md ~/.claude/agents/
-chmod +x "$root"/scruffy-bug/scripts/*.sh "$root"/scruffy-bug/scripts/*.py "$root"/scruffy-feature/scripts/* "$root"/scripts/*.sh "$root"/scripts/*.py "$root"/scruffy-review/scripts/*.py "$root"/scruffy-design/scripts/*.py
-# Skills read ../shared via their real path; expose it the same way for tools that resolve logically.
-rm -rf ~/.claude/skills/shared ~/.claude/skills/memory
-ln -sfn "$root/shared" ~/.claude/skills/shared
-ln -sfn "$root/memory" ~/.claude/skills/memory
-# Prove the relative paths resolve through the links.
-test -f ~/.claude/skills/shared/orchestration.md
-test -f ~/.claude/skills/memory/rules.md
-echo "installed: scruffy scruffy-bug scruffy-feature scruffy-review scruffy-design verification; agents: $(ls "$root"/agents | tr '\n' ' ')"
+for a in developer step-reviewer evidence-capturer proof-auditor design-qa design-judge pr-reviewer; do
+  if [ -f ~/.claude/agents/$a.md ]; then rm ~/.claude/agents/$a.md; echo "removed ~/.claude/agents/$a.md"; fi
+done
+
+mem=~/.scruffy/memory
+mkdir -p ~/.scruffy
+if [ ! -d "$mem" ]; then
+  cp -R "$root/memory-seed" "$mem"
+  git -C "$mem" init -q
+fi
+# Memory still held by an older checkout (memory/ at the repo root, before the plugin layout).
+for legacy in "$root/memory" "$root/scruffy-feature/memory/global"; do
+  [ -d "$legacy" ] || continue
+  dest=$mem; [ "$(basename "$legacy")" = global ] && dest=$mem/roles
+  mkdir -p "$dest"; cp -Rn "$legacy"/. "$dest"/ && echo "copied $legacy into $dest (existing files kept)"
+done
+git -C "$mem" add -A && git -C "$mem" commit -qm "install: memory migrated" 2>/dev/null || true
+
+ln -sfn "$root" ~/.scruffy/plugin
+test -f ~/.scruffy/plugin/shared/orchestration.md
+test -f "$mem/rules.md"
+
+cat <<EOF
+memory:  $mem
+plugin:  ~/.scruffy/plugin -> $root
+
+Install the plugin (in place, so edits to this checkout apply at the next session or /reload-plugins):
+  claude plugin marketplace add "$root"
+  claude plugin install scruffy@scruffy
+On another machine, from GitHub:
+  claude plugin marketplace add Amel-DZRV/Scruffy
+  claude plugin install scruffy@scruffy
+EOF
